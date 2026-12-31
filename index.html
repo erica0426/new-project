@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src https:; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#cfe6f7">
+  <title>A Letter for You 💙</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%8C%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Dancing+Script:wght@600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="sky" id="sky" aria-hidden="true"></div>
+
+  <main>
+    <noscript><p class="notice">Please turn on JavaScript to write and read letters.</p></noscript>
+
+    <section class="view center" id="view-home" hidden>
+      <h1 tabindex="-1">A Letter for You 💙</h1>
+      <p class="subtitle">Some feelings are better written in a letter.</p>
+      <div class="envelope floating" aria-hidden="true">
+        <span class="env-back"></span><span class="env-front"></span><span class="env-flap"></span><span class="seal">♥</span>
+      </div>
+      <button class="btn primary" type="button" data-action="new">Create Your Letter</button>
+    </section>
+
+    <section class="view" id="view-create" hidden>
+      <a class="back" href="#/">← Home</a>
+      <h1 tabindex="-1">Write your letter</h1>
+      <div class="columns">
+        <form class="card" id="form" novalidate autocomplete="off">
+          <label for="recipient">Recipient's name *</label>
+          <input id="recipient" name="recipient" maxlength="60" required>
+
+          <label for="greeting">Letter greeting</label>
+          <input id="greeting" name="greeting" maxlength="60" placeholder="My dearest">
+
+          <label for="title">Letter title</label>
+          <input id="title" name="title" maxlength="100" placeholder="Something I wanted you to know">
+
+          <label for="message">Main message *</label>
+          <textarea id="message" name="message" rows="12" maxlength="5000" required></textarea>
+          <small id="count"></small>
+
+          <label for="closing">Closing message</label>
+          <textarea id="closing" name="closing" rows="2" maxlength="300" placeholder="With all my love,"></textarea>
+
+          <label for="sender">Your name *</label>
+          <input id="sender" name="sender" maxlength="60" required>
+
+          <label for="music">Music link (optional)</label>
+          <input id="music" name="music" type="url" inputmode="url" maxlength="500" placeholder="https://example.com/our-song.mp3">
+          <small>Use a direct https link to an audio file (MP3 or M4A are the safest). YouTube and Spotify pages will not play. A file on your phone or computer cannot travel with the letter: upload it to a public host first.</small>
+
+          <p class="error" id="form-error" role="alert"></p>
+          <button class="btn primary" type="submit">Preview My Letter</button>
+        </form>
+
+        <aside class="live">
+          <h2>Live preview</h2>
+          <div id="live"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="view center" id="view-preview" hidden>
+      <h1 tabindex="-1">Your letter is ready</h1>
+      <p class="subtitle">Tap the envelope to see it as they will.</p>
+      <div class="experience" id="preview-experience"></div>
+      <div class="actions">
+        <a class="btn" href="#/create">Edit Letter</a>
+        <button class="btn primary" type="button" id="generate">Generate My Letter Link</button>
+      </div>
+      <p class="error" id="link-error" role="alert"></p>
+      <div class="card share" id="share" hidden>
+        <label for="link">Your letter's link</label>
+        <input id="link" readonly>
+        <div class="actions">
+          <button class="btn primary" type="button" id="copy">Copy Link</button>
+          <button class="btn" type="button" id="native-share" hidden>Share</button>
+          <a class="btn" id="open-link" target="_blank" rel="noopener">Open Link</a>
+        </div>
+        <p id="status" role="status"></p>
+        <p class="hint" id="link-note"></p>
+        <button class="btn" type="button" data-action="new">Create Another Letter</button>
+      </div>
+    </section>
+
+    <section class="view center" id="view-letter" hidden>
+      <h1 tabindex="-1">A letter for you 💙</h1>
+      <div class="experience" id="shared-experience"></div>
+      <button class="btn" type="button" data-action="new">Create Another Letter</button>
+    </section>
+
+    <section class="view center" id="view-broken" hidden>
+      <h1 tabindex="-1">This letter couldn't be opened</h1>
+      <p id="broken-reason"></p>
+      <button class="btn primary" type="button" data-action="new">Create Your Own Letter</button>
+    </section>
+  </main>
+
+  <script src="js/codec.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

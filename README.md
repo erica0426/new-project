@@ -38,13 +38,14 @@ Any static host works. Upload the whole folder, keeping its structure.
 Paste one of these:
 
 - **A YouTube video link** (`youtube.com/watch?v=…`, `youtu.be/…` or Shorts). The reader sees YouTube's
-  player above the letter and taps play. Some videos cannot be embedded, and YouTube may show ads.
+  player above the letter. It tries to start by itself; if the phone blocks it, the reader taps play. Some videos cannot be embedded, and YouTube may show ads.
   YouTube is contacted once the envelope is opened.
 - **A direct `https://` link to an audio file** (MP3 or M4A). Spotify pages and most cloud drive "share"
   links are web pages, not audio files. A file on your device cannot travel in the link; upload it to
   public hosting first.
 
-Only share music you have the right to share. Music never starts by itself.
+Music starts when the reader taps the envelope, never when the page first loads.
+Only share music you have the right to share.
 
 ## Limitations
 

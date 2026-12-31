@@ -54,7 +54,7 @@
     audio = null;
   }
 
-  // The audio file is only requested after the reader presses play: no autoplay.
+  // The audio file is only requested after a tap (the envelope or the play button).
   function player(url) {
     const box = el('div', 'player');
     const button = el('button', 'play', '▶');
@@ -86,7 +86,7 @@
       }
       if (mine.paused) {
         label.textContent = 'A song for this letter';
-        mine.play().catch((error) => { if (error.name !== 'AbortError') fail(); });
+        mine.play().catch((error) => { if (!['AbortError', 'NotAllowedError'].includes(error.name)) fail(); });
       } else {
         mine.pause();
       }
@@ -94,14 +94,14 @@
     return box;
   }
 
-  // YouTube's own player, so the reader presses play on it. Added only after the envelope opens.
+  // YouTube's own player, added after the envelope opens. Some phones still need a tap on it.
   function youTubePlayer(id) {
     const frame = el('iframe', 'video');
     frame.title = 'A song for this letter';
     frame.referrerPolicy = 'strict-origin-when-cross-origin'; // YouTube refuses to play without it
     frame.allow = 'autoplay; encrypted-media; picture-in-picture';
     frame.allowFullscreen = true;
-    frame.src = `https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0`;
+    frame.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`;
     return frame;
   }
 
@@ -123,6 +123,7 @@
     envelope.addEventListener('click', () => {
       envelope.classList.add('open');
       envelope.disabled = true;
+      reveal.querySelector('.play')?.click(); // start the song while this still counts as a tap
       hint.hidden = true;
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       setTimeout(() => {

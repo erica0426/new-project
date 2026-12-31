@@ -4,6 +4,10 @@
   const Codec = window.LetterCodec;
   const DRAFT_KEY = 'letter-draft';
   const PREFIX = '#letter=';
+  const Photos = window.LetterPhotos;
+  let photos = [];      // prepared pictures, kept in memory until the link is generated
+  let preparing = 0;
+  let uploaded = null;  // avoids uploading the same letter twice
   const $ = (selector) => document.querySelector(selector);
   const form = $('#form');
   let audio = null;
@@ -36,13 +40,30 @@
 
   /* ---------- letter rendering ---------- */
 
-  function paper(letter) {
+  function memories(urls) {
+    const section = el('section', 'memories');
+    section.append(el('h3', '', 'Our Memories 📸'));
+    const grid = el('div', 'grid');
+    urls.forEach((url, i) => {
+      const frame = el('figure', 'frame');
+      const image = el('img');
+      image.src = url;
+      image.alt = `Memory ${i + 1} of ${urls.length}`;
+      frame.append(image);
+      grid.append(frame);
+    });
+    section.append(grid);
+    return section;
+  }
+
+  function paper(letter, urls = []) {
     const node = el('article', 'paper');
     if (letter.title) node.append(el('h2', 'paper-title', letter.title));
     node.append(
       el('p', 'greeting', `${letter.greeting || 'Dear'} ${letter.recipient || '…'},`),
       el('p', 'message', letter.message || 'Your words will appear here…'),
     );
+    if (urls.length) node.append(memories(urls));
     if (letter.closing) node.append(el('p', 'closing', letter.closing));
     node.append(el('p', 'signature', letter.sender || '…'));
     return node;
@@ -105,7 +126,7 @@
     return frame;
   }
 
-  function experience(container, letter) {
+  function experience(container, letter, urls) {
     const envelope = el('button', 'envelope openable');
     envelope.type = 'button';
     envelope.setAttribute('aria-label', `Open the letter for ${letter.recipient}`);
@@ -118,7 +139,7 @@
     reveal.hidden = true;
     const videoId = Codec.youTubeId(letter.music);
     if (letter.music && !videoId) reveal.append(player(letter.music));
-    reveal.append(paper(letter));
+    reveal.append(paper(letter, urls));
 
     envelope.addEventListener('click', () => {
       envelope.classList.add('open');
@@ -171,11 +192,63 @@
     }
   }
 
+  /* ---------- photos ---------- */
+
+  function dropPhoto(photo) {
+    URL.revokeObjectURL(photo.url);
+    photos = photos.filter((other) => other !== photo);
+  }
+
+  function renderThumbs() {
+    $('#thumbs').replaceChildren(...photos.map((photo, i) => {
+      const item = el('li');
+      const image = el('img');
+      image.src = photo.url;
+      image.alt = `Photo ${i + 1}`;
+      const replace = el('button', 'small', 'Replace');
+      replace.type = 'button';
+      replace.addEventListener('click', () => {
+        $('#replace').onchange = () => addPhotos($('#replace'), photo);
+        $('#replace').click();
+      });
+      const remove = el('button', 'small', 'Remove');
+      remove.type = 'button';
+      remove.addEventListener('click', () => { dropPhoto(photo); renderThumbs(); });
+      item.append(image, replace, remove);
+      return item;
+    }));
+    updateLive();
+  }
+
+  async function addPhotos(input, replacing) {
+    const files = [...input.files];
+    input.value = '';
+    const problems = [];
+    preparing++;
+    $('#photo-error').textContent = '';
+    for (const file of files) {
+      if (!replacing && photos.length >= Photos.MAX) { problems.push(`You can add up to ${Photos.MAX} photos.`); break; }
+      try {
+        const photo = await Photos.prepare(file);
+        const at = photos.indexOf(replacing);
+        if (at >= 0) { URL.revokeObjectURL(replacing.url); photos[at] = photo; }
+        else if (photos.length < Photos.MAX) photos.push(photo);
+      } catch (error) {
+        problems.push(error.message);
+      }
+      renderThumbs();
+    }
+    preparing--;
+    $('#photo-error').textContent = problems.join(' ');
+  }
+
+  $('#photos').addEventListener('change', () => addPhotos($('#photos')));
+
   /* ---------- creator ---------- */
 
   function updateLive() {
     const letter = readForm();
-    $('#live').replaceChildren(paper(letter));
+    $('#live').replaceChildren(paper(letter, photos.map((photo) => photo.url)));
     $('#count').textContent = `${form.elements.message.value.length} / ${Codec.LIMITS.message} characters`;
   }
 
@@ -188,6 +261,7 @@
   }
 
   form.addEventListener('input', (event) => {
+    if (event.target.type === 'file') return;
     event.target.removeAttribute('aria-invalid');
     $('#form-error').textContent = '';
     saveDraft();
@@ -198,11 +272,16 @@
     event.preventDefault();
     const problem = Codec.validate(readForm());
     if (problem) showFormError(problem);
+    else if (preparing) $('#form-error').textContent = 'Your photos are still being prepared. Try again in a moment.';
     else location.hash = '#/preview';
   });
 
   function newLetter() {
     form.reset();
+    for (const photo of [...photos]) dropPhoto(photo);
+    uploaded = null;
+    $('#photo-error').textContent = '';
+    renderThumbs();
     $('#form-error').textContent = '';
     for (const field of form.elements) field.removeAttribute('aria-invalid');
     try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* private mode */ }
@@ -214,32 +293,71 @@
 
   /* ---------- sharing ---------- */
 
+  async function api(path, options) {
+    let response;
+    try { response = await fetch(path, options); } catch { throw new Codec.LetterError('Could not reach the site. Check your connection and try again.'); }
+    const body = await response.json().catch(() => null);
+    if (response.ok && body) return body;
+    if (response.status === 429) throw new Codec.LetterError('Too many tries. Please wait a minute and try again.');
+    if (body && body.error) throw new Codec.LetterError(body.error);
+    throw new Codec.LetterError("Photo storage isn't available on this copy of the site. It needs the Netlify setup described in the README.");
+  }
+
+  async function upload(letter) {
+    const signature = JSON.stringify([letter, photos.map((photo) => photo.url)]);
+    if (uploaded && uploaded.signature === signature) return uploaded;
+    const data = new FormData();
+    data.append('letter', JSON.stringify(letter));
+    photos.forEach((photo, i) => data.append('photo', photo.blob, `photo-${i}.jpg`));
+    const { id, deleteKey } = await api('/api/letters', { method: 'POST', body: data });
+    uploaded = { signature, id, deleteKey };
+    return uploaded;
+  }
+
   $('#generate').addEventListener('click', async () => {
     const started = routeId;
+    const button = $('#generate');
+    button.disabled = true;
+    button.textContent = photos.length ? 'Uploading photos…' : 'Making your link…';
     $('#link-error').textContent = '';
     try {
-      const token = await Codec.encode(readForm());
+      const base = location.href.split('#')[0];
+      const letter = readForm();
+      let link;
+      let deleteLink = '';
+      if (photos.length) {
+        const saved = await upload(letter);
+        link = `${base}#id=${saved.id}`;
+        deleteLink = `${base}#delete=${saved.id}.${saved.deleteKey}`;
+      } else {
+        link = base + PREFIX + await Codec.encode(letter);
+      }
       if (started !== routeId) return;
-      const link = location.href.split('#')[0] + PREFIX + token;
       $('#link').value = link;
       $('#open-link').href = link;
+      $('#delete-link').value = deleteLink;
+      $('#delete-box').hidden = !deleteLink;
       const notes = [];
       if (location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname)) {
         notes.push('This copy of the site is running on your own computer, so this link will not work for anyone else. Publish the site first (see the README).');
       }
       if (link.length > 2000) notes.push(`This is a long link (${link.length} characters). Some apps may cut it off, so test it by sending it to yourself first.`);
-      notes.push('Anyone who has this link can read the letter.');
+      notes.push(deleteLink
+        ? 'Anyone who has this link can read the letter and see the photos. It does not expire on its own.'
+        : 'Anyone who has this link can read the letter. It does not expire on its own, and it cannot be deleted or disabled.');
       $('#link-note').textContent = notes.join(' ');
       $('#status').textContent = '';
       $('#share').hidden = false;
       $('#share').scrollIntoView({ block: 'nearest' });
     } catch (error) {
-      $('#link-error').textContent = error instanceof Codec.LetterError ? error.message : 'Something went wrong while making the link.';
+      if (started === routeId) $('#link-error').textContent = error instanceof Codec.LetterError ? error.message : 'Something went wrong while making the link.';
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Generate My Letter Link';
     }
   });
 
-  $('#copy').addEventListener('click', async () => {
-    const input = $('#link');
+  async function copy(input) {
     let copied = false;
     try {
       await navigator.clipboard.writeText(input.value);
@@ -248,7 +366,21 @@
       input.select();
       copied = document.execCommand('copy');
     }
-    $('#status').textContent = copied ? 'Link copied 💙' : 'Press and hold the link above to copy it.';
+    $('#status').textContent = copied ? 'Link copied 💙' : 'Press and hold the link to copy it.';
+  }
+
+  $('#copy').addEventListener('click', () => copy($('#link')));
+  $('#copy-delete').addEventListener('click', () => copy($('#delete-link')));
+
+  $('#confirm-delete').addEventListener('click', async () => {
+    const [id, key] = location.hash.slice('#delete='.length).split('.');
+    try {
+      await api(`/api/letters/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { 'x-delete-key': key || '' } });
+      $('#delete-message').textContent = 'Deleted. The link no longer works.';
+      $('#confirm-delete').hidden = true;
+    } catch (error) {
+      $('#delete-message').textContent = error.message;
+    }
   });
 
   if (navigator.share) {
@@ -290,13 +422,31 @@
         $('#broken-reason').textContent = error.message;
         show('broken');
       }
+    } else if (hash.startsWith('#id=')) {
+      for (const view of document.querySelectorAll('.view')) view.hidden = true;
+      try {
+        const path = `/api/letters/${encodeURIComponent(hash.slice(4))}`;
+        const data = await api(path);
+        if (id !== routeId) return;
+        const urls = Array.from({ length: data.photos }, (_, i) => `${path}/photos/${i}`);
+        experience($('#shared-experience'), Codec.clean(data.letter), urls);
+        show('letter');
+      } catch (error) {
+        if (id !== routeId) return;
+        $('#broken-reason').textContent = error.message;
+        show('broken');
+      }
+    } else if (hash.startsWith('#delete=')) {
+      $('#delete-message').textContent = 'The letter and its photos will be removed, and its link will stop working. This cannot be undone.';
+      $('#confirm-delete').hidden = false;
+      show('delete');
     } else if (hash === '#/create') {
       updateLive();
       show('create');
     } else if (hash === '#/preview') {
       const letter = readForm();
       if (Codec.validate(letter)) { location.replace('#/create'); return; }
-      experience($('#preview-experience'), letter);
+      experience($('#preview-experience'), letter, photos.map((photo) => photo.url));
       show('preview');
     } else {
       show('home');

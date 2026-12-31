@@ -1,37 +1,50 @@
 # A Letter for You 💙
 
 A love letter generator: write a letter, get a link, send it. Plain HTML, CSS and JavaScript,
-with no build step, no packages and no backend.
+with up to 5 photos per letter.
+Text-only letters need no server. Letters with photos are stored with Netlify Functions and Netlify Blobs.
 
-## Run it
+## Publish it on Netlify
+
+Photos need the site to be deployed **from GitHub**. Netlify Drop (drag and drop) and GitHub Pages only
+support text-only letters.
+
+1. In Netlify choose **Add new project → Import an existing project → GitHub**, then this repository
+   and the `main` branch.
+2. Keep the settings it reads from `netlify.toml`, and deploy. No keys or environment variables are needed.
+3. Open the site, make a test letter with a photo, and open its link on another phone.
+
+Already have a Drop site and want to keep its address? Link the repository to that project in its
+build settings instead of creating a new one. Letters already sent keep working at the same address.
+
+## Run it locally
 
 ```bash
-python3 -m http.server 8000
+npm install
 ```
-
-Then open http://localhost:8000. Links made on localhost only work on your own computer.
-
-Run the tests (Node 20 or newer):
 
 ```bash
-node --test
+npx netlify-cli dev
 ```
 
-## Publish it (free)
+Run the tests:
 
-Any static host works. Upload the whole folder, keeping its structure.
-
-- **Netlify Drop:** go to https://app.netlify.com/drop and drag the folder in. Sign in to keep the site.
-- **GitHub Pages:** push these files to a repository, then Settings → Pages → Deploy from a branch →
-  your default branch, `/ (root)`. On a free GitHub account the repository must be public.
-- **Cloudflare Pages or Vercel:** import the repository, with no build command and the root as output folder.
+```bash
+npm test
+```
 
 ## Send a letter
 
-1. Open your published site and tap **Create Your Letter**.
-2. Fill in the form, then tap **Preview My Letter**.
-3. Tap **Generate My Letter Link**, then **Copy Link** or **Share**.
-4. Send the link. The reader taps the envelope; no account is needed.
+1. Tap **Create Your Letter**, fill it in and add up to 5 photos.
+2. Tap **Preview My Letter**, then **Generate My Letter Link**.
+3. Send the letter link. If it has photos, also save the **private delete link** for yourself.
+
+## Photos
+
+JPG, PNG and WebP, up to 25 MB each before resizing. Your browser converts each to a JPEG of at most
+650 KB (longest side up to 1600 px), which also removes location data. Photos are uploaded only when
+you generate the link, and stored in your site's Netlify Blobs store. Refreshing the creator page
+before generating clears the chosen photos.
 
 ## Music
 
@@ -47,30 +60,47 @@ Paste one of these:
 Music starts when the reader taps the envelope, never when the page first loads.
 Only share music you have the right to share.
 
+## How long links last
+
+| Question | Text-only letter (`#letter=`) | Letter with photos (`#id=`) |
+| --- | --- | --- |
+| Where it is kept | Inside the link | On your Netlify site |
+| Expires automatically? | No | No |
+| Survives closing the browser or changing devices? | Yes, keep the link | Yes, keep the link |
+| Can the creator delete it? | No | Yes, with the private delete link |
+| Needs the website online? | Yes | Yes |
+
+Neither needs your computer to be on, Claude to be open, or a Claude account.
+
+"No expiry" is not "permanent". Links stop working if the site is removed or renamed, the Netlify
+account is closed, the site is paused for running out of free credits, or Netlify changes its terms.
+Keep your own copy of the photos.
+
+## Free plan limits
+
+Figures from third-party summaries in December 2026; confirm them on https://www.netlify.com/pricing/.
+The free plan has 300 credits a month, shared by everything: about 15 credits per production deploy
+(each push to `main`), 20 per GB of bandwidth, 10 per GB-hour of function time and 2 per 10,000
+requests. When credits run out, sites pause until the next month. A letter with 5 large photos is about
+3 MB each time it is opened.
+
 ## Limitations
 
-- **The link is the letter.** Its text is encoded, not encrypted: anyone with the link can read it.
-  The part after `#` is not sent to the web host, but it can be kept in browser history and by the
-  apps you send it through.
-- **No editing or deleting after sending.** A changed letter needs a new link.
-- **Links get long.** The message limit is 5,000 characters. Some apps cut off or refuse very long
-  links, so test a long one first.
-- **The site must stay online** at the same address, or old links stop working.
-- Long letters are compressed and need a reasonably recent browser (for example Safari 16.4 or newer).
-- The fonts load from Google Fonts, with system fonts as a fallback.
-
-## Want short links?
-
-That needs somewhere to store letters. Free tiers that could do it include Supabase, Firebase
-(Firestore) and Cloudflare Workers with KV; check their current limits. None is set up here. A backend
-would also need access rules, rate limits and a way to delete letters.
+- **Anyone with a link can read that letter and see its photos.** Nothing is encrypted.
+- **Anyone who visits your site can upload letters.** Uploads are limited to 10 a minute per visitor,
+  which slows abuse but does not prevent it. Watch your usage.
+- **No editing after sending.** A changed letter needs a new link.
+- **Lost delete link:** it cannot be recovered. The site owner would have to remove the stored data.
+- Text links get long (message limit 5,000 characters) and some apps cut them off.
+- Long text-only letters need a reasonably recent browser (for example Safari 16.4 or newer).
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | The views: home, creator, preview, shared letter, broken link |
-| `styles.css` | Look and animations |
+| `index.html`, `styles.css` | Views and look |
+| `js/app.js` | Interface, photos, envelope, music, sharing |
 | `js/codec.js` | Validation and link encoding |
-| `js/app.js` | Interface, envelope, music, sharing |
-| `tests/codec.test.js` | Tests for the link format |
+| `js/photos.js` | Resizes pictures before upload |
+| `netlify/` | Stores, serves and deletes letters with photos |
+| `tests/` | Tests for the link format and storage |

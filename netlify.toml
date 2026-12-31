@@ -1,0 +1,11 @@
+[build]
+  # Publish only the website files, not the server code or packages.
+  command = "rm -rf dist && mkdir dist && cp -r index.html styles.css js dist/"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src https:; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; media-src https:; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#cfe6f7">
   <title>A Letter for You 💙</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%8C%3C/text%3E%3C/svg%3E">
@@ -50,6 +50,13 @@
           <label for="sender">Your name *</label>
           <input id="sender" name="sender" maxlength="60" required>
 
+          <label for="photos">Photos (optional, up to 5)</label>
+          <input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+          <input id="replace" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+          <ul class="thumbs" id="thumbs"></ul>
+          <p class="error" id="photo-error" role="alert"></p>
+          <small id="photo-status" role="status">JPG, PNG or WebP. Photos are resized on your device and uploaded only when you generate the link. If you refresh this page, add them again.</small>
+
           <label for="music">Music link (optional)</label>
           <input id="music" name="music" type="url" inputmode="url" maxlength="500" placeholder="https://youtu.be/…">
           <small>Paste a YouTube video link, or a direct https link to an audio file (MP3 or M4A). Spotify pages will not play. A file on your phone or computer cannot travel with the letter: upload it to a public host first.</small>
@@ -84,6 +91,11 @@
         </div>
         <p id="status" role="status"></p>
         <p class="hint" id="link-note"></p>
+        <div id="delete-box" hidden>
+          <label for="delete-link">Private delete link: save it, and do not send it to the reader</label>
+          <input id="delete-link" readonly>
+          <button class="btn" type="button" id="copy-delete">Copy Delete Link</button>
+        </div>
         <button class="btn" type="button" data-action="new">Create Another Letter</button>
       </div>
     </section>
@@ -94,6 +106,13 @@
       <button class="btn" type="button" data-action="new">Create Another Letter</button>
     </section>
 
+    <section class="view center" id="view-delete" hidden>
+      <h1 tabindex="-1">Delete this letter?</h1>
+      <p id="delete-message">The letter and its photos will be removed, and its link will stop working. This cannot be undone.</p>
+      <button class="btn primary" type="button" id="confirm-delete">Delete Permanently</button>
+      <a class="btn" href="#/">Go Home</a>
+    </section>
+
     <section class="view center" id="view-broken" hidden>
       <h1 tabindex="-1">This letter couldn't be opened</h1>
       <p id="broken-reason"></p>
@@ -102,6 +121,7 @@
   </main>
 
   <script src="js/codec.js"></script>
+  <script src="js/photos.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

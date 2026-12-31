@@ -94,6 +94,17 @@
     return box;
   }
 
+  // YouTube's own player, so the reader presses play on it. Added only after the envelope opens.
+  function youTubePlayer(id) {
+    const frame = el('iframe', 'video');
+    frame.title = 'A song for this letter';
+    frame.referrerPolicy = 'strict-origin-when-cross-origin'; // YouTube refuses to play without it
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture';
+    frame.allowFullscreen = true;
+    frame.src = `https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0`;
+    return frame;
+  }
+
   function experience(container, letter) {
     const envelope = el('button', 'envelope openable');
     envelope.type = 'button';
@@ -105,7 +116,8 @@
     const hint = el('p', 'hint', 'Tap the envelope to open');
     const reveal = el('div', 'reveal');
     reveal.hidden = true;
-    if (letter.music) reveal.append(player(letter.music));
+    const videoId = Codec.youTubeId(letter.music);
+    if (letter.music && !videoId) reveal.append(player(letter.music));
     reveal.append(paper(letter));
 
     envelope.addEventListener('click', () => {
@@ -117,6 +129,7 @@
         if (!envelope.isConnected) return;
         envelope.hidden = true;
         reveal.hidden = false;
+        if (videoId) reveal.prepend(youTubePlayer(videoId));
         reveal.tabIndex = -1;
         reveal.focus({ preventScroll: true });
         burst();

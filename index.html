@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src https:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src https:; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#cfe6f7">
   <title>A Letter for You 💙</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%8C%3C/text%3E%3C/svg%3E">
@@ -51,8 +51,8 @@
           <input id="sender" name="sender" maxlength="60" required>
 
           <label for="music">Music link (optional)</label>
-          <input id="music" name="music" type="url" inputmode="url" maxlength="500" placeholder="https://example.com/our-song.mp3">
-          <small>Use a direct https link to an audio file (MP3 or M4A are the safest). YouTube and Spotify pages will not play. A file on your phone or computer cannot travel with the letter: upload it to a public host first.</small>
+          <input id="music" name="music" type="url" inputmode="url" maxlength="500" placeholder="https://youtu.be/…">
+          <small>Paste a YouTube video link, or a direct https link to an audio file (MP3 or M4A). Spotify pages will not play. A file on your phone or computer cannot travel with the letter: upload it to a public host first.</small>
 
           <p class="error" id="form-error" role="alert"></p>
           <button class="btn primary" type="submit">Preview My Letter</button>

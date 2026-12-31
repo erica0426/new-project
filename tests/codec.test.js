@@ -36,3 +36,13 @@ test('rejects damaged, oversized and malicious tokens', async () => {
     await assert.rejects(Codec.decode(bad), Codec.LetterError, bad.slice(0, 40));
   }
 });
+
+test('recognises YouTube video links', async () => {
+  for (const url of ['https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5', 'https://youtu.be/dQw4w9WgXcQ?si=abc',
+    'https://m.youtube.com/shorts/dQw4w9WgXcQ', 'https://music.youtube.com/watch?v=dQw4w9WgXcQ']) {
+    assert.strictEqual(Codec.youTubeId(url), 'dQw4w9WgXcQ', url);
+  }
+  assert.strictEqual(Codec.youTubeId('https://youtube.com.evil.test/watch?v=dQw4w9WgXcQ'), '');
+  assert.strictEqual(Codec.youTubeId('https://example.com/song.mp3'), '');
+  await assert.rejects(Codec.encode({ ...letter, music: 'https://youtube.com/playlist?list=abc' }), Codec.LetterError);
+});

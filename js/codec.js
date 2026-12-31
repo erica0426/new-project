@@ -16,6 +16,25 @@
     try { return new URL(value).protocol === 'https:'; } catch { return false; }
   }
 
+  // Returns the video id for a YouTube link, or '' for any other address.
+  function youTubeId(value) {
+    let url;
+    try { url = new URL(value); } catch { return ''; }
+    const host = url.hostname.replace(/^(www|m|music)\./, '');
+    let id = '';
+    if (host === 'youtu.be') id = url.pathname.split('/')[1];
+    else if (host === 'youtube.com') {
+      const [, first, second] = url.pathname.split('/');
+      if (first === 'watch') id = url.searchParams.get('v');
+      else if (['shorts', 'embed', 'live'].includes(first)) id = second;
+    }
+    return /^[A-Za-z0-9_-]{11}$/.test(id || '') ? id : '';
+  }
+
+  function isYouTube(value) {
+    try { return /(^|\.)(youtube\.com|youtu\.be)$/.test(new URL(value).hostname); } catch { return false; }
+  }
+
   function clean(input) {
     const letter = {};
     for (const key of FIELDS) {
@@ -34,6 +53,9 @@
     }
     if (letter.music && !isHttpsUrl(letter.music)) {
       return { field: 'music', message: 'The music link must be a full address starting with https://' };
+    }
+    if (isYouTube(letter.music) && !youTubeId(letter.music)) {
+      return { field: 'music', message: 'Paste the link of one YouTube video, not a playlist or channel.' };
     }
     return null;
   }
@@ -100,7 +122,7 @@
     }
   }
 
-  const api = { FIELDS, LIMITS, MAX_TOKEN, LetterError, clean, validate, encode, decode };
+  const api = { FIELDS, LIMITS, MAX_TOKEN, LetterError, youTubeId, clean, validate, encode, decode };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LetterCodec = api;
 })(this);

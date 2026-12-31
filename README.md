@@ -35,11 +35,16 @@ Any static host works. Upload the whole folder, keeping its structure.
 
 ## Music
 
-Paste a direct `https://` link to an audio file that anyone can access. A page from YouTube or Spotify
-is not an audio file, and many cloud drive "share" links are web pages too. A file on your device
-cannot travel in the link; upload it to public hosting first (for example, put an MP3 in an `audio/`
-folder of this site and use its full address). Only share music you have the right to share.
-Music never starts by itself.
+Paste one of these:
+
+- **A YouTube video link** (`youtube.com/watch?v=…`, `youtu.be/…` or Shorts). The reader sees YouTube's
+  player above the letter and taps play. Some videos cannot be embedded, and YouTube may show ads.
+  YouTube is contacted once the envelope is opened.
+- **A direct `https://` link to an audio file** (MP3 or M4A). Spotify pages and most cloud drive "share"
+  links are web pages, not audio files. A file on your device cannot travel in the link; upload it to
+  public hosting first.
+
+Only share music you have the right to share. Music never starts by itself.
 
 ## Limitations
 
